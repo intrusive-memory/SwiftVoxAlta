@@ -66,11 +66,12 @@ install: resolve
 test-unit:
 	@echo "Running unit tests..."
 ifdef GITHUB_ACTIONS
-	@echo "CI detected: Skipping SwiftVoxAltaTests (Metal incompatible) and DigaBinaryIntegrationTests (no binary/model on runners)"
+	@echo "CI detected: Skipping SwiftVoxAltaTests (Metal incompatible) except NoDownloadLoadTests (no MLX), and DigaBinaryIntegrationTests (no binary/model on runners)"
 	xcodebuild test \
 	  -scheme $(TEST_SCHEME) \
 	  -destination '$(DESTINATION)' \
 	  -only-testing:DigaTests \
+	  -only-testing:SwiftVoxAltaTests/NoDownloadLoadTests \
 	  -skip-testing:DigaTests/DigaBinaryIntegrationTests
 else
 	@echo "Local run: Running all tests (DigaTests + SwiftVoxAltaTests, excluding binary integration)"
