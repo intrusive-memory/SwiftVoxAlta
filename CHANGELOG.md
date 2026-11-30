@@ -11,4 +11,4 @@ This file is preserved as a stub so existing links don't 404. Historical entries
 
 - **feat**: `VoxAltaModelManager(allowsDownload: false)`: loads never download or touch the network; a model that isn't on disk throws `VoxAltaError.modelNotAvailable` naming it. Default behaviour unchanged.
 - **feat**: `VoxAltaModelManager.isModelOnDisk(_:in:)`: non-trapping, network-free on-disk check.
-- **chore**: SwiftAcervo floor `0.26.0`.
+- **chore**: Floors: SwiftAcervo `0.26.0`, mlx-audio-swift `0.10.1`.

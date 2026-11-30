@@ -166,7 +166,7 @@ SwiftVoxAlta/
 | Package | Source | Branch/Version | Purpose |
 |---------|--------|---------------|---------|
 | [SwiftHablare](https://github.com/intrusive-memory/SwiftHablare) | intrusive-memory | `.upToNextMajor(from: "7.1.0")` | `HablarePlugin` contract, `VoiceAsset`, registry; `SwiftHablareTesting` conformance kit in tests |
-| [mlx-audio-swift](https://github.com/intrusive-memory/mlx-audio-swift) | intrusive-memory (fork) | `>= 0.9.0, < 1.0.0` | Qwen3-TTS inference engine (MLXAudioTTS) |
+| [mlx-audio-swift](https://github.com/intrusive-memory/mlx-audio-swift) | intrusive-memory (fork) | `.upToNextMajor(from: "0.10.1")` | Qwen3-TTS inference engine (MLXAudioTTS) |
 | [SwiftAcervo](https://github.com/intrusive-memory/SwiftAcervo) | intrusive-memory | `.upToNextMajor(from: "0.26.0")` | Shared model management and caching |
 | [vox-format](https://github.com/intrusive-memory/vox-format) | intrusive-memory | `development` | Portable `.vox` voice identity file format |
 | [swift-argument-parser](https://github.com/apple/swift-argument-parser) | apple | `>= 1.5.0` | CLI argument parsing |
@@ -825,7 +825,7 @@ On CI (`GITHUB_ACTIONS` set):
 
 - **feat**: `VoxAltaModelManager(allowsDownload: false)` loads a Qwen3-TTS model with no download and no network: each load runs inside `Acervo.withOfflineMode`, and a model that isn't on disk throws `VoxAltaError.modelNotAvailable` naming it. The default (`true`) is unchanged.
 - **feat**: `VoxAltaModelManager.isModelOnDisk(_:in:)`, a non-trapping, network-free on-disk check built on `Acervo.isComponentReady(_:in:)`. `isModelInAcervo` now documents that it traps without an App Group.
-- **chore**: Floors raised: SwiftAcervo `0.25.0` -> `0.26.0` (offline scope, local-manifest hydration).
+- **chore**: Floors raised: SwiftAcervo `0.25.0` -> `0.26.0` (offline scope, local-manifest hydration); mlx-audio-swift `0.10.0` -> `0.10.1` (0.10.0 doesn't build against mlx-swift-lm 3.33.0).
 - **ci**: `make test-unit` on CI also runs `SwiftVoxAltaTests/NoDownloadLoadTests` (no MLX).
 
 ### v0.15.0
