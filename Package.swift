@@ -35,7 +35,7 @@ let package = Package(
       url: "https://github.com/intrusive-memory/mlx-audio-swift.git", .upToNextMajor(from: "0.10.0")
     ),
     .package(
-      url: "https://github.com/intrusive-memory/SwiftAcervo.git", .upToNextMajor(from: "0.25.0")),
+      url: "https://github.com/intrusive-memory/SwiftAcervo.git", .upToNextMajor(from: "0.26.0")),
     // SwiftTuberia 0.8.x uses swift-tokenizers 0.7.x; mlx-audio-swift 0.10.0 now
     // also adopts tokenizers 0.7.x, so they co-resolve. Floor tracks latest release.
     .package(

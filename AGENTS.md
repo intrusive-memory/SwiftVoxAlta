@@ -167,7 +167,7 @@ SwiftVoxAlta/
 |---------|--------|---------------|---------|
 | [SwiftHablare](https://github.com/intrusive-memory/SwiftHablare) | intrusive-memory | `.upToNextMajor(from: "7.1.0")` | `HablarePlugin` contract, `VoiceAsset`, registry; `SwiftHablareTesting` conformance kit in tests |
 | [mlx-audio-swift](https://github.com/intrusive-memory/mlx-audio-swift) | intrusive-memory (fork) | `>= 0.9.0, < 1.0.0` | Qwen3-TTS inference engine (MLXAudioTTS) |
-| [SwiftAcervo](https://github.com/intrusive-memory/SwiftAcervo) | intrusive-memory | `main` | Shared model management and caching |
+| [SwiftAcervo](https://github.com/intrusive-memory/SwiftAcervo) | intrusive-memory | `.upToNextMajor(from: "0.26.0")` | Shared model management and caching |
 | [vox-format](https://github.com/intrusive-memory/vox-format) | intrusive-memory | `development` | Portable `.vox` voice identity file format |
 | [swift-argument-parser](https://github.com/apple/swift-argument-parser) | apple | `>= 1.5.0` | CLI argument parsing |
 | [EventSource](https://github.com/intrusive-memory/EventSource) | intrusive-memory | `xcode26-transitive-fix` | Override: fixes Xcode 26 transitive dep issue with swift-huggingface |
@@ -469,6 +469,8 @@ Actor managing Qwen3-TTS model lifecycle.
 
 ```swift
 public actor VoxAltaModelManager {
+    public init(allowsDownload: Bool = true)  // false: no download, no network on any load
+    public nonisolated let allowsDownload: Bool
     public var isModelLoaded: Bool
     public var currentModelRepo: String?
     public var totalPhysicalMemory: UInt64
@@ -477,11 +479,20 @@ public actor VoxAltaModelManager {
     public func loadModel(repo: String) async throws -> any SpeechGenerationModel
     public func loadModel(_ modelRepo: Qwen3TTSModelRepo) async throws -> any SpeechGenerationModel
     public func unloadModel()
-    public nonisolated func isModelInAcervo(_ modelId: String) -> Bool
+    public nonisolated func isModelInAcervo(_ modelId: String) -> Bool  // traps without an App Group
+    public static func isModelOnDisk(_ repo: Qwen3TTSModelRepo, in modelsDirectory: URL) -> Bool  // never traps, no network
     public func checkMemory(forModelSizeBytes: Int) -> Bool   // Warning only, non-blocking
     public func validateMemory(forModelSizeBytes: Int) throws // Hard gate
 }
 ```
+
+With `allowsDownload: false`, every load runs inside `Acervo.withOfflineMode`. A model that
+isn't fully on disk in `Acervo.resolvedSharedModelsDirectory` (or no models directory at all)
+throws `VoxAltaError.modelNotAvailable` naming the model, with no network request; a model
+that is on disk loads from its files and local manifest. The scope is a task-local, so it
+reaches mlx-audio-swift's own `ensureComponentReady` call (there is no `Task.detached` on the
+load path). Tests: `Tests/SwiftVoxAltaTests/NoDownloadLoadTests.swift` (CI runs this suite; it
+touches no MLX).
 
 ### Qwen3TTSModelRepo
 
@@ -809,6 +820,13 @@ On CI (`GITHUB_ACTIONS` set):
 ---
 
 ## Recent Changes
+
+### Unreleased
+
+- **feat**: `VoxAltaModelManager(allowsDownload: false)` loads a Qwen3-TTS model with no download and no network: each load runs inside `Acervo.withOfflineMode`, and a model that isn't on disk throws `VoxAltaError.modelNotAvailable` naming it. The default (`true`) is unchanged.
+- **feat**: `VoxAltaModelManager.isModelOnDisk(_:in:)`, a non-trapping, network-free on-disk check built on `Acervo.isComponentReady(_:in:)`. `isModelInAcervo` now documents that it traps without an App Group.
+- **chore**: Floors raised: SwiftAcervo `0.25.0` -> `0.26.0` (offline scope, local-manifest hydration).
+- **ci**: `make test-unit` on CI also runs `SwiftVoxAltaTests/NoDownloadLoadTests` (no MLX).
 
 ### v0.15.0
 
