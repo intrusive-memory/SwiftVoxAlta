@@ -27,19 +27,19 @@ let package = Package(
     // `SpeechRequest.previousText/nextText` and the `SwiftHablareTesting` conformance kit.
     .package(
       url: "https://github.com/intrusive-memory/SwiftHablare.git", .upToNextMajor(from: "7.1.0")),
-    // mlx-audio-swift 0.10.0 adopts swift-tokenizers 0.7.x
-    // (`.upToNextMinor(from: "0.7.1")`), matching SwiftTuberia 0.8.0. The two now
-    // co-resolve on tokenizers 0.7.x, so the earlier 0.5.x/0.6.x pin concerns no
-    // longer apply. Floor tracks the latest published release.
+    // mlx-audio-swift 0.10.x uses swift-tokenizers 0.7.x
+    // (`.upToNextMinor(from: "0.7.1")`), matching SwiftTuberia 0.8.0. The two
+    // co-resolve on tokenizers 0.7.x. 0.10.1 is the floor: 0.10.0 doesn't build
+    // against mlx-swift-lm 3.33.0.
     .package(
-      url: "https://github.com/intrusive-memory/mlx-audio-swift.git", .upToNextMajor(from: "0.10.0")
+      url: "https://github.com/intrusive-memory/mlx-audio-swift.git", .upToNextMajor(from: "0.10.1")
     ),
     .package(
-      url: "https://github.com/intrusive-memory/SwiftAcervo.git", .upToNextMajor(from: "0.25.0")),
+      url: "https://github.com/intrusive-memory/SwiftAcervo.git", .upToNextMajor(from: "0.26.0")),
     // SwiftTuberia 0.8.x uses swift-tokenizers 0.7.x; mlx-audio-swift 0.10.0 now
     // also adopts tokenizers 0.7.x, so they co-resolve. Floor tracks latest release.
     .package(
-      url: "https://github.com/intrusive-memory/SwiftTuberia.git", .upToNextMajor(from: "0.9.0")),
+      url: "https://github.com/intrusive-memory/SwiftTuberia.git", .upToNextMajor(from: "0.10.0")),
     .package(
       url: "https://github.com/apple/swift-argument-parser", .upToNextMajor(from: "1.8.2")),
     .package(

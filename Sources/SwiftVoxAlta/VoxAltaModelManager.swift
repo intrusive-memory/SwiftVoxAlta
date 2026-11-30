@@ -255,23 +255,96 @@ public actor VoxAltaModelManager {
     _currentModelRepo
   }
 
+  /// Whether this manager may download a model that isn't on disk.
+  ///
+  /// `true` (the default): a load fetches the model's CDN manifest and
+  /// downloads any missing files. `false`: every load runs inside
+  /// `Acervo.withOfflineMode`, makes no network request, and throws
+  /// `VoxAltaError.modelNotAvailable` when the model isn't fully on disk.
+  public nonisolated let allowsDownload: Bool
+
+  /// Resolves the models root an offline load checks before loading.
+  /// `Acervo.resolvedSharedModelsDirectory` in production (never traps);
+  /// tests inject a temporary directory, or `nil` to stand in for a
+  /// process with no App Group.
+  private let offlineModelsDirectory: @Sendable () -> URL?
+
   /// Initializes an empty model manager with no model loaded.
   ///
   /// Triggers Acervo component registration on first instantiation via
   /// the module-level `_registerQwen3TTSComponents` lazy initializer.
-  public init() {
+  ///
+  /// - Parameter allowsDownload: Pass `false` to guarantee that no load
+  ///   downloads a model or touches the network (for example in a sandboxed
+  ///   app that must only use models already in the shared models
+  ///   directory). A load of a model that isn't on disk then throws
+  ///   `VoxAltaError.modelNotAvailable` naming the model. Defaults to
+  ///   `true`, which keeps the download-on-first-load behaviour.
+  public init(allowsDownload: Bool = true) {
+    self.init(allowsDownload: allowsDownload) { Acervo.resolvedSharedModelsDirectory }
+  }
+
+  /// Test seam: injects the models root an offline load checks.
+  internal init(
+    allowsDownload: Bool,
+    offlineModelsDirectory: @escaping @Sendable () -> URL?
+  ) {
     // Trigger lazy registration of all Qwen3-TTS ComponentDescriptors.
     _ = _registerQwen3TTSComponents
+    self.allowsDownload = allowsDownload
+    self.offlineModelsDirectory = offlineModelsDirectory
   }
 
   // MARK: - Acervo Integration
 
   /// Checks whether a model is available in Acervo's shared directory.
   ///
+  /// - Important: This reads `Acervo.sharedModelsDirectory`, which calls
+  ///   `fatalError` when the process has no App Group (and no
+  ///   `ACERVO_MODELS_DIR` override). Use
+  ///   ``isModelOnDisk(_:in:)`` with `Acervo.resolvedSharedModelsDirectory`
+  ///   when that can happen.
+  ///
   /// - Parameter modelId: The HuggingFace model identifier.
   /// - Returns: `true` if the model directory contains `config.json`.
   public nonisolated func isModelInAcervo(_ modelId: String) -> Bool {
     Acervo.isModelAvailable(modelId)
+  }
+
+  /// Whether every file of `repo` is on disk in `modelsDirectory`, so a load
+  /// with `allowsDownload: false` can succeed.
+  ///
+  /// Never traps, never touches the network and never reads
+  /// `Acervo.sharedModelsDirectory`. Built on
+  /// `Acervo.isComponentReady(_:in:)`: until the component has been
+  /// hydrated in this process, the model's directory must hold the local
+  /// manifest SwiftAcervo stores next to the files, and every file it lists
+  /// must be present at its recorded size.
+  ///
+  /// ```swift
+  /// if let root = Acervo.resolvedSharedModelsDirectory,
+  ///    VoxAltaModelManager.isModelOnDisk(.voiceDesign1_7B, in: root) {
+  ///     // An offline load will not need the network.
+  /// }
+  /// ```
+  ///
+  /// - Parameters:
+  ///   - repo: The model variant to check.
+  ///   - modelsDirectory: The models root (the directory holding one
+  ///     `{org}_{repo}` folder per model), for example
+  ///     `Acervo.resolvedSharedModelsDirectory`.
+  /// - Returns: `true` when the model is fully on disk.
+  public static func isModelOnDisk(_ repo: Qwen3TTSModelRepo, in modelsDirectory: URL) -> Bool {
+    // `isComponentReady` returns false for unregistered IDs; register first.
+    _ = _registerQwen3TTSComponents
+    return Acervo.isComponentReady(repo.componentId, in: modelsDirectory)
+  }
+
+  /// The error an offline load throws when `repo` isn't on disk.
+  internal static func notDownloadedError(_ repo: Qwen3TTSModelRepo) -> VoxAltaError {
+    .modelNotAvailable(
+      "\(repo.displayName) ('\(repo.rawValue)') isn't downloaded, and this model manager doesn't allow downloads"
+    )
   }
 
   /// Validates a component's files via SwiftAcervo and then loads the model.
@@ -324,8 +397,11 @@ public actor VoxAltaModelManager {
           "Component '\(id)' needs hydration before sync inspection"
         )
       case .offlineModeActive:
+        if let modelRepo = Qwen3TTSModelRepo(rawValue: repo) {
+          throw Self.notDownloadedError(modelRepo)
+        }
         throw VoxAltaError.modelNotAvailable(
-          "ACERVO_OFFLINE=1 — refusing CDN fetch; model not present locally"
+          "Model '\(repo)' isn't downloaded, and offline mode forbids downloading it"
         )
       case .fileNotInManifest(let fileName, let modelId):
         throw VoxAltaError.modelNotAvailable(
@@ -353,8 +429,10 @@ public actor VoxAltaModelManager {
 
   /// Loads a Qwen3-TTS model from the given HuggingFace repository.
   ///
-  /// On the first call, the model is downloaded (if not already cached on disk)
-  /// and loaded into memory. Subsequent calls with the same `repo` return the
+  /// On the first call, the model is downloaded (if not already cached on disk,
+  /// and only when ``allowsDownload`` is `true`) and loaded into memory.
+  /// With ``allowsDownload`` `false`, the load makes no network request and
+  /// throws `VoxAltaError.modelNotAvailable` when the model isn't on disk. Subsequent calls with the same `repo` return the
   /// cached instance immediately. If called with a different `repo`, the
   /// currently loaded model is unloaded first.
   ///
@@ -445,15 +523,52 @@ public actor VoxAltaModelManager {
       await checkMemory(forModelSizeBytes: Int(descriptor.minimumMemoryBytes))
     }
 
-    // Step 1: Ensure the model's files are downloaded via Acervo Component Registry.
-    try await Acervo.ensureComponentReady(componentId)
+    guard !allowsDownload else {
+      return LoadedModelBox(
+        model: try await _ensureReadyAndLoad(componentId: componentId, repo: repo))
+    }
+
+    // No downloads: check the disk first, without trapping. With no App Group
+    // `resolvedSharedModelsDirectory` is nil, and the Acervo calls below would
+    // read the trapping `sharedModelsDirectory`.
+    guard let modelsDirectory = offlineModelsDirectory(),
+      Self.isModelOnDisk(modelRepo, in: modelsDirectory)
+    else {
+      throw Self.notDownloadedError(modelRepo)
+    }
+
+    // Then load inside SwiftAcervo's offline scope. It is a task-local, so it
+    // reaches every Acervo call made on this task, including the
+    // `ensureComponentReady` inside mlx-audio-swift's
+    // `AudioModelManager.loadWithAcervoStrict` (no `Task.detached` on that
+    // path). Any fetch throws `AcervoError.offlineModeActive` before a
+    // request is made; `_loadModelWithComponentValidation` maps it to
+    // `notDownloadedError`.
+    return try await Acervo.withOfflineMode {
+      LoadedModelBox(model: try await _ensureReadyAndLoad(componentId: componentId, repo: repo))
+    }
+  }
+
+  /// Ensures the component's files are ready, then loads the model.
+  private func _ensureReadyAndLoad(
+    componentId: String,
+    repo: String
+  ) async throws -> any SpeechGenerationModel {
+    do {
+      // Step 1: Ensure the model's files are downloaded via Acervo Component Registry.
+      try await Acervo.ensureComponentReady(componentId)
+    } catch AcervoError.offlineModeActive where !allowsDownload {
+      if let modelRepo = Qwen3TTSModelRepo(rawValue: repo) {
+        throw Self.notDownloadedError(modelRepo)
+      }
+      throw AcervoError.offlineModeActive
+    }
 
     // Step 2: Load the model with v2 access patterns (file presence and checksums validated).
-    let model = try await _loadModelWithComponentValidation(
+    return try await _loadModelWithComponentValidation(
       componentId: componentId,
       repo: repo
     )
-    return LoadedModelBox(model: model)
   }
 
   /// Loads a model using a well-known `Qwen3TTSModelRepo` enum case.
