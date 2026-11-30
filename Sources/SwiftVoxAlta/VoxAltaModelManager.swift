@@ -524,7 +524,8 @@ public actor VoxAltaModelManager {
     }
 
     guard !allowsDownload else {
-      return LoadedModelBox(model: try await _ensureReadyAndLoad(componentId: componentId, repo: repo))
+      return LoadedModelBox(
+        model: try await _ensureReadyAndLoad(componentId: componentId, repo: repo))
     }
 
     // No downloads: check the disk first, without trapping. With no App Group
