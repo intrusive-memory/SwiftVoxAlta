@@ -6,7 +6,7 @@ type: reference
 
 Documentation for AI agents working with the SwiftVoxAlta codebase.
 
-**Current Version**: 0.15.0-dev
+**Current Version**: 0.16.0
 
 ---
 
@@ -141,7 +141,7 @@ SwiftVoxAlta/
 │       ├── BuiltinVoices.swift        # 9 built-in CustomVoice preset speakers
 │       ├── DigaCommand.swift          # CLI entry point (@main, ArgumentParser)
 │       ├── DigaEngine.swift           # Synthesis orchestrator (text -> chunked WAV)
-│       ├── Version.swift              # Version constant (0.15.0-dev)
+│       ├── Version.swift              # Version constant (0.16.0)
 │       └── VoiceStore.swift           # Persistent custom voice storage (~/.diga/voices/)
 ├── Tests/
 │   ├── SwiftVoxAltaTests/             # 11 test files (library)
@@ -821,7 +821,7 @@ On CI (`GITHUB_ACTIONS` set):
 
 ## Recent Changes
 
-### Unreleased
+### v0.16.0
 
 - **feat**: `VoxAltaModelManager(allowsDownload: false)` loads a Qwen3-TTS model with no download and no network: each load runs inside `Acervo.withOfflineMode`, and a model that isn't on disk throws `VoxAltaError.modelNotAvailable` naming it. The default (`true`) is unchanged.
 - **feat**: `VoxAltaModelManager.isModelOnDisk(_:in:)`, a non-trapping, network-free on-disk check built on `Acervo.isComponentReady(_:in:)`. `isModelInAcervo` now documents that it traps without an App Group.

@@ -39,7 +39,7 @@ let package = Package(
     // SwiftTuberia 0.8.x uses swift-tokenizers 0.7.x; mlx-audio-swift 0.10.0 now
     // also adopts tokenizers 0.7.x, so they co-resolve. Floor tracks latest release.
     .package(
-      url: "https://github.com/intrusive-memory/SwiftTuberia.git", .upToNextMajor(from: "0.9.0")),
+      url: "https://github.com/intrusive-memory/SwiftTuberia.git", .upToNextMajor(from: "0.10.0")),
     .package(
       url: "https://github.com/apple/swift-argument-parser", .upToNextMajor(from: "1.8.2")),
     .package(

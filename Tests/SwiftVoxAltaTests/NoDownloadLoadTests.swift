@@ -76,9 +76,11 @@ struct NoDownloadLoadTests {
     try JSONEncoder().encode(manifest).write(to: modelDir.appendingPathComponent("manifest.json"))
 
     if let descriptor = Acervo.component(repo.componentId), descriptor.isHydrated {
-      for file in descriptor.files where !fm.fileExists(atPath: modelDir.appendingPathComponent(file.relativePath).path) {
+      for file in descriptor.files
+      where !fm.fileExists(atPath: modelDir.appendingPathComponent(file.relativePath).path) {
         let url = modelDir.appendingPathComponent(file.relativePath)
-        try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fm.createDirectory(
+          at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         fm.createFile(atPath: url.path, contents: nil)
         let handle = try FileHandle(forWritingTo: url)
         try handle.truncate(atOffset: UInt64(file.expectedSizeBytes ?? 0))
@@ -93,7 +95,8 @@ struct NoDownloadLoadTests {
     sourceLocation: SourceLocation = #_sourceLocation
   ) {
     guard case VoxAltaError.modelNotAvailable(let message) = error else {
-      Issue.record("expected VoxAltaError.modelNotAvailable, got \(error)", sourceLocation: sourceLocation)
+      Issue.record(
+        "expected VoxAltaError.modelNotAvailable, got \(error)", sourceLocation: sourceLocation)
       return
     }
     #expect(message.contains(repo.rawValue), sourceLocation: sourceLocation)

@@ -56,7 +56,7 @@ brew install diga
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/intrusive-memory/SwiftVoxAlta.git", from: "0.15.0")
+    .package(url: "https://github.com/intrusive-memory/SwiftVoxAlta.git", from: "0.16.0")
 ]
 ```
 
